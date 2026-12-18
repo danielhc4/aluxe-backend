@@ -1,17 +1,22 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:aluxe;DB_CLOSE_DELAY=-1
-    username: sa
-    password:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/aluxe}
+    username: ${DB_USERNAME:aluxe}
+    password: ${DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
 
 logging:
   level:
     com.aluxe: DEBUG
+
+app:
+  security:
+    jwt:
+      # Solo para desarrollo: en prod se usa la variable JWT_SECRET
+      secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789-abcdefghijklmnop}
+    admin:
+      email: ${ADMIN_EMAIL:admin@aluxe.local}
+      password: ${ADMIN_PASSWORD:admin1234}

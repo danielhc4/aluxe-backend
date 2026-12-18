@@ -1,0 +1,17 @@
+# Los tests usan H2 en memoria para no tocar la base de datos de desarrollo
+spring:
+  datasource:
+    url: jdbc:h2:mem:aluxe-test;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  security:
+    jwt:
+      secret: test-only-secret-0123456789-abcdefghijklmnopqrstuvwxyz
+    admin:
+      email: admin@aluxe.local
+      password: admin1234
