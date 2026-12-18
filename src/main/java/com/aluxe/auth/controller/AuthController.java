@@ -1,10 +1,15 @@
 package com.aluxe.auth.controller;
 
+import com.aluxe.auth.dto.KdfParams;
 import com.aluxe.auth.dto.LoginRequest;
+import com.aluxe.auth.dto.PreloginRequest;
 import com.aluxe.auth.dto.RegisterRequest;
+import com.aluxe.auth.dto.SessionResponse;
 import com.aluxe.auth.dto.TokenResponse;
 import com.aluxe.auth.dto.UserResponse;
+import com.aluxe.auth.ratelimit.RateLimiter;
 import com.aluxe.auth.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,16 +28,32 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final RateLimiter authRateLimiter;
+
+    /** Paso previo al login: parámetros para derivar las claves de la contraseña maestra. */
+    @PostMapping("/prelogin")
+    public KdfParams prelogin(@Valid @RequestBody PreloginRequest request, HttpServletRequest http) {
+        authRateLimiter.check("prelogin:" + http.getRemoteAddr());
+        return authService.prelogin(request.email());
+    }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public TokenResponse register(@Valid @RequestBody RegisterRequest request) {
+    public SessionResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+        authRateLimiter.check("register:" + http.getRemoteAddr());
         return authService.register(request);
     }
 
     @PostMapping("/login")
-    public TokenResponse login(@Valid @RequestBody LoginRequest request) {
+    public SessionResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        authRateLimiter.check("login:" + http.getRemoteAddr());
         return authService.login(request);
+    }
+
+    /** Renueva el token mientras la sesión siga activa en el cliente. */
+    @PostMapping("/refresh")
+    public TokenResponse refresh(@AuthenticationPrincipal Jwt jwt) {
+        return authService.refresh(Long.valueOf(jwt.getSubject()));
     }
 
     @GetMapping("/me")

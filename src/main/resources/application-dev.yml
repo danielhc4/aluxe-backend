@@ -4,8 +4,6 @@ spring:
     username: ${DB_USERNAME:aluxe}
     password: ${DB_PASSWORD:}
   jpa:
-    hibernate:
-      ddl-auto: update
     show-sql: true
 
 logging:
@@ -17,6 +15,3 @@ app:
     jwt:
       # Solo para desarrollo: en prod se usa la variable JWT_SECRET
       secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789-abcdefghijklmnop}
-    admin:
-      email: ${ADMIN_EMAIL:admin@aluxe.local}
-      password: ${ADMIN_PASSWORD:admin1234}

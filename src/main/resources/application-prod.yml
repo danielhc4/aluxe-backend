@@ -4,8 +4,6 @@ spring:
     username: ${DB_USERNAME:aluxe}
     password: ${DB_PASSWORD:}
   jpa:
-    hibernate:
-      ddl-auto: validate
     show-sql: false
 
 springdoc:

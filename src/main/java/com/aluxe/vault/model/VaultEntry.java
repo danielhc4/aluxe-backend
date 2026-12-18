@@ -1,11 +1,10 @@
-package com.aluxe.item.model;
+package com.aluxe.vault.model;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -14,22 +13,25 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * Entrada de la bóveda. Todo su contenido (nombre, usuario, contraseña, URL, notas)
+ * va cifrado en {@link #data}; el servidor solo conoce el dueño y las fechas.
+ */
 @Entity
-@Table(name = "items")
+@Table(name = "vault_entries")
 @Getter
 @Setter
 @NoArgsConstructor
-public class Item {
+public class VaultEntry {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private UUID id;
 
-    @Column(nullable = false, length = 120)
-    private String name;
+    @Column(nullable = false, updatable = false)
+    private Long ownerId;
 
-    @Column(length = 1000)
-    private String description;
+    @Column(nullable = false, length = 100_000)
+    private String data;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -39,6 +41,9 @@ public class Item {
 
     @PrePersist
     void onCreate() {
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
         createdAt = updatedAt = Instant.now();
     }
 

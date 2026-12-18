@@ -1,17 +1,14 @@
-# Los tests usan H2 en memoria para no tocar la base de datos de desarrollo
+# Los tests usan H2 en memoria (modo PostgreSQL) con las mismas migraciones de Flyway
 spring:
   datasource:
-    url: jdbc:h2:mem:aluxe-test;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:aluxe-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
     username: sa
     password:
-  jpa:
-    hibernate:
-      ddl-auto: create-drop
 
 app:
   security:
     jwt:
       secret: test-only-secret-0123456789-abcdefghijklmnopqrstuvwxyz
-    admin:
-      email: admin@aluxe.local
-      password: admin1234
+    rate-limit:
+      # Los tests hacen muchos logins desde la misma IP; el limitador tiene su propio test
+      max-attempts: 10000

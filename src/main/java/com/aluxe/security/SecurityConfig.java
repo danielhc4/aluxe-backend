@@ -15,7 +15,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -30,8 +29,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -42,11 +39,10 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * Las rutas son relativas al context-path (/api).
  */
 @Configuration
-@EnableMethodSecurity
 public class SecurityConfig {
 
     private static final String[] PUBLIC_PATHS = {
-            "/v1/auth/register", "/v1/auth/login",
+            "/v1/auth/prelogin", "/v1/auth/register", "/v1/auth/login",
             "/actuator/health/**", "/actuator/info",
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
             "/error"
@@ -63,10 +59,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_PATHS).permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/v1/items/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .jwt(Customizer.withDefaults())
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .exceptionHandling(e -> e
@@ -113,28 +108,18 @@ public class SecurityConfig {
         return decoder;
     }
 
-    /** Convierte el claim "roles" en autoridades ROLE_* para usar hasRole(...) / @PreAuthorize. */
-    private JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
-        authorities.setAuthoritiesClaimName(JwtService.ROLES_CLAIM);
-        authorities.setAuthorityPrefix("ROLE_");
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authorities);
-        return converter;
-    }
-
     @Bean
     PasswordEncoder passwordEncoder() {
+        // Hashea la clave de autenticación (32 bytes aleatorios en la práctica), no una contraseña humana
         return PasswordEncoderFactories.createDelegatingPasswordEncoder(); // bcrypt
     }
 
     @Bean
     UserDetailsService userDetailsService(UserRepository users) {
-        return email -> users.findByEmailIgnoreCase(email)
+        return email -> users.findByEmail(email)
                 .map(u -> org.springframework.security.core.userdetails.User
                         .withUsername(u.getEmail())
-                        .password(u.getPassword())
-                        .roles(u.getRole().name())
+                        .password(u.getAuthHash())
                         .disabled(!u.isEnabled())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException(email));
