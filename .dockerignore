@@ -1,0 +1,12 @@
+# Nunca meter secretos ni artefactos locales en la imagen
+.env
+.env.*
+!.env.example
+.git
+target
+.idea
+.vscode
+*.iml
+HELP.md
+docker-compose*.yml
+Dockerfile

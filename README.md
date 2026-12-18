@@ -53,6 +53,24 @@ Si tu Maven/JDK por defecto no es Java 25: `JAVA_HOME=/usr/lib/jvm/java-25-openj
 | http://localhost:8080/api/swagger-ui.html | Swagger UI (solo dev) |
 | http://localhost:8080/api/actuator/health | Health check |
 
+## Docker
+
+`docker-compose.yml` levanta PostgreSQL, el backend y el frontend (nginx), construyendo este último
+desde la carpeta hermana `../aluxe-frontend`:
+
+```bash
+# En .env: POSTGRES_PASSWORD (openssl rand -hex 24) y JWT_SECRET (openssl rand -base64 48)
+docker compose up -d --build     # → http://localhost:8000 (APP_PORT para cambiarlo)
+```
+
+- nginx sirve la SPA y reenvía `/api` al backend (mismo origen, sin CORS). Actuator no se expone.
+- La base de datos no publica puertos y está en una red interna; los datos persisten en el volumen
+  `db-data`. Los contenedores corren sin root, sin capacidades y el backend con sistema de ficheros
+  de solo lectura.
+- En `prod` el backend toma la IP del cliente de `X-Forwarded-For` (solo desde IPs internas), para que
+  el límite de intentos sea por usuario y no por proxy. nginx sustituye esa cabecera, no la añade.
+- Para producción, poner delante un proxy con TLS (y HSTS).
+
 ## API
 
 | Endpoint | Acceso | Descripción |

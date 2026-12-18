@@ -1,3 +1,9 @@
+# Detrás de un proxy inverso (nginx del frontend en Docker): la IP del cliente se toma de
+# X-Forwarded-For solo si la petición viene de una IP interna (10/8, 172.16/12, 192.168/16…).
+# Sin esto, el límite de intentos por IP contaría a todos los usuarios como uno solo (el proxy).
+server:
+  forward-headers-strategy: native
+
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/aluxe}
