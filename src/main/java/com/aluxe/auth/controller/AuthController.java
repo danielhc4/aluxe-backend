@@ -1,5 +1,6 @@
 package com.aluxe.auth.controller;
 
+import com.aluxe.auth.dto.ChangePasswordRequest;
 import com.aluxe.auth.dto.KdfParams;
 import com.aluxe.auth.dto.LoginRequest;
 import com.aluxe.auth.dto.PreloginRequest;
@@ -54,6 +55,14 @@ public class AuthController {
     @PostMapping("/refresh")
     public TokenResponse refresh(@AuthenticationPrincipal Jwt jwt) {
         return authService.refresh(Long.valueOf(jwt.getSubject()));
+    }
+
+    /** Cambia la contraseña maestra y cierra las demás sesiones. Devuelve el token nuevo de esta. */
+    @PostMapping("/change-password")
+    public TokenResponse changePassword(@AuthenticationPrincipal Jwt jwt,
+                                        @Valid @RequestBody ChangePasswordRequest request) {
+        authRateLimiter.check("change-password:" + jwt.getSubject());
+        return authService.changeMasterPassword(Long.valueOf(jwt.getSubject()), request);
     }
 
     @GetMapping("/me")

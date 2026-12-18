@@ -60,6 +60,10 @@ public class User {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    /** Se incrementa al cambiar la contraseña maestra; invalida los tokens emitidos antes. */
+    @Column(nullable = false)
+    private int credentialsVersion;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

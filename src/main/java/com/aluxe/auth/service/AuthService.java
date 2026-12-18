@@ -8,6 +8,7 @@ import java.util.Base64;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import com.aluxe.auth.dto.ChangePasswordRequest;
 import com.aluxe.auth.dto.KdfParams;
 import com.aluxe.auth.dto.LoginRequest;
 import com.aluxe.auth.dto.RegisterRequest;
@@ -15,6 +16,7 @@ import com.aluxe.auth.dto.SessionResponse;
 import com.aluxe.auth.dto.TokenResponse;
 import com.aluxe.auth.dto.UserResponse;
 import com.aluxe.common.exception.ConflictException;
+import com.aluxe.common.exception.WrongCredentialsException;
 import com.aluxe.security.JwtProperties;
 import com.aluxe.security.JwtService;
 import com.aluxe.user.model.User;
@@ -73,14 +75,36 @@ public class AuthService {
         User user = new User();
         user.setEmail(email);
         user.setName(request.name().trim());
-        user.setAuthHash(passwordEncoder.encode(request.authKey()));
+        setCredentials(user, request.authKey(), kdf, request.protectedVaultKey());
+        return sessionFor(users.save(user));
+    }
+
+    /**
+     * Cambia la contraseña maestra: guarda la nueva clave de autenticación, los nuevos parámetros
+     * y la clave de la bóveda recifrada, e incrementa la versión de credenciales para invalidar
+     * todos los tokens anteriores. Devuelve un token nuevo para la sesión actual.
+     */
+    @Transactional
+    public TokenResponse changeMasterPassword(Long userId, ChangePasswordRequest request) {
+        User user = users.findById(userId)
+                .filter(User::isEnabled)
+                .orElseThrow(() -> new BadCredentialsException("Cuenta no disponible"));
+        if (!passwordEncoder.matches(request.currentAuthKey(), user.getAuthHash())) {
+            throw new WrongCredentialsException("La contraseña maestra actual no es correcta");
+        }
+        setCredentials(user, request.newAuthKey(), request.newKdf(), request.newProtectedVaultKey());
+        user.setCredentialsVersion(user.getCredentialsVersion() + 1);
+        return token(users.saveAndFlush(user));
+    }
+
+    private void setCredentials(User user, String authKey, KdfParams kdf, String protectedVaultKey) {
+        user.setAuthHash(passwordEncoder.encode(authKey));
         user.setKdfType(kdf.type());
         user.setKdfIterations(kdf.iterations());
         user.setKdfMemoryKib(kdf.memoryKib());
         user.setKdfParallelism(kdf.parallelism());
         user.setKdfSalt(kdf.salt());
-        user.setProtectedVaultKey(request.protectedVaultKey());
-        return sessionFor(users.save(user));
+        user.setProtectedVaultKey(protectedVaultKey);
     }
 
     /** Lanza BadCredentialsException (→ 401) si el email o la clave de autenticación no son válidos. */

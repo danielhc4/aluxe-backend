@@ -41,8 +41,13 @@ public final class TestAccounts {
 
     /** Registra una cuenta y devuelve su access token. */
     public static String registerAndGetToken(MockMvc mvc, String email) throws Exception {
+        return registerAndGetToken(mvc, email, randomBase64(32));
+    }
+
+    /** Registra una cuenta con una clave de autenticación concreta y devuelve su access token. */
+    public static String registerAndGetToken(MockMvc mvc, String email, String authKey) throws Exception {
         String json = mvc.perform(post("/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content(registerJson(email, randomBase64(32), randomBase64(16))))
+                        .content(registerJson(email, authKey, randomBase64(16))))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(json, "$.token.accessToken");

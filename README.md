@@ -24,12 +24,19 @@ puede leer ninguna contraseña.
 
 **Consecuencia:** si un usuario olvida su contraseña maestra, sus datos son irrecuperables.
 
+**Cambio de contraseña maestra:** el cliente descifra la clave de la bóveda con la contraseña
+actual y la vuelve a cifrar con claves derivadas de la nueva (con sal nueva). Las entradas no se
+recifran. El servidor comprueba la clave de autenticación actual, guarda la nueva, los parámetros y
+la clave de bóveda recifrada, e incrementa `credentials_version`: todos los tokens anteriores (claim
+`cv`) se rechazan al instante, así que se cierran las sesiones de otros dispositivos.
+
 Otras medidas:
 - Cada usuario solo accede a sus entradas (una entrada ajena responde 404, igual que una inexistente).
 - `POST /v1/auth/prelogin` devuelve parámetros falsos pero estables para emails inexistentes, para
   no revelar qué cuentas existen.
 - Límite de intentos por IP en prelogin, login y registro (10 cada 5 min por defecto) → 429 + `Retry-After`.
-- Tokens JWT de 15 min que el cliente renueva mientras la bóveda está desbloqueada.
+- Tokens JWT de 15 min que el cliente renueva mientras la bóveda está desbloqueada. Cada petición
+  comprueba que la cuenta siga activa y que la versión de credenciales del token sea la actual.
 - El servidor rechaza datos de la bóveda que no tengan formato cifrado y parámetros de Argon2 débiles.
 
 ## Arrancar
@@ -54,13 +61,14 @@ Si tu Maven/JDK por defecto no es Java 25: `JAVA_HOME=/usr/lib/jvm/java-25-openj
 | `POST /v1/auth/register` | público | `{email, name, authKey, kdf, protectedVaultKey}` → sesión (201) |
 | `POST /v1/auth/login` | público | `{email, authKey}` → `{token, user, protectedVaultKey}` |
 | `POST /v1/auth/refresh` | token | Nuevo token |
+| `POST /v1/auth/change-password` | token | `{currentAuthKey, newAuthKey, newKdf, newProtectedVaultKey}` → nuevo token; cierra las demás sesiones (403 si la clave actual no es correcta) |
 | `GET /v1/auth/me` | token | Datos del usuario |
 | `GET /v1/vault/entries` | token | Todas las entradas (cifradas) del usuario |
 | `POST /v1/vault/entries` | token | `{data}` (cifrado) → 201 |
 | `PUT /v1/vault/entries/{id}` | token | `{data}` |
 | `DELETE /v1/vault/entries/{id}` | token | 204 |
 
-Errores en `application/problem+json` (400 con `errors` por campo, 401, 404, 409, 429).
+Errores en `application/problem+json` (400 con `errors` por campo, 401, 403, 404, 409, 429).
 
 ## Base de datos
 
